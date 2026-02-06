@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>SMART-MATH</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --primary:#4e54c8;
+  --secondary:#8f94fb;
+  --success:#28a745;
+  --error:#dc3545;
+}
+
+*{box-sizing:border-box}
+
+body{
+  font-family:Poppins,sans-serif;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  min-height:100vh;
+  margin:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.container{
+  background:#fff;
+  width:90%;
+  max-width:600px;
+  padding:35px;
+  border-radius:20px;
+  box-shadow:0 15px 35px rgba(0,0,0,.2);
+  text-align:center;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border-radius:10px;
+  border:2px solid #eee;
+}
+
+.btn{
+  background:linear-gradient(to right,var(--primary),var(--secondary));
+  color:#fff;
+  border:none;
+  padding:12px;
+  width:100%;
+  border-radius:50px;
+  cursor:pointer;
+  font-weight:600;
+  margin-top:10px;
+}
+
+.btn-danger{background:#ff4b2b}
+.btn-secondary{background:#ccc;color:#333}
+
+.menu-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  margin:20px 0;
+}
+
+.box-menu{
+  border:2px solid var(--primary);
+  border-radius:10px;
+  padding:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.box-menu:hover{
+  background:var(--primary);
+  color:#fff;
+}
+
+.page{display:none}
+.page.active{display:block}
+
+.data-row{
+  display:flex;
+  padding:8px 0;
+  border-bottom:1px solid #eee;
+  text-align:left;
+}
+.label{width:30%;font-weight:bold}
+.value{width:70%}
+
+/* POPUP */
+.popup{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.4);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:1000;
+}
+
+.popup-box{
+  background:#fff;
+  padding:25px;
+  width:90%;
+  max-width:350px;
+  border-radius:15px;
+  text-align:center;
+}
+
+.popup-success h3{color:var(--success)}
+.popup-error h3{color:var(--error)}
+</style>
+</head>
+
+<body>
+
+<!-- POPUP -->
+<div id="popup" class="popup">
+  <div id="popupBox" class="popup-box">
+    <h3 id="popupTitle"></h3>
+    <p id="popupMsg"></p>
+    <button class="btn" onclick="tutupPopup()">OK</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="container page active">
+  <h3>APLIKASI DATA MAHASISWA</h3>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button class="btn" onclick="login()">LOGIN</button>
+</div>
+
+<!-- BERANDA -->
+<div id="beranda" class="container page">
+  <h3>BERANDA</h3>
+  <div class="menu-grid">
+    <div class="box-menu" onclick="pilihKelas('A11')">A11</div>
+    <div class="box-menu" onclick="pilihKelas('A12')">A12</div>
+    <div class="box-menu" onclick="pilihKelas('A13')">A13</div>
+    <div class="box-menu" onclick="pilihKelas('ICP')">ICP</div>
+  </div>
+  <button class="btn btn-danger" onclick="logout()">LOGOUT</button>
+</div>
+
+<!-- FITUR -->
+<div id="fitur" class="container page">
+  <h3>DATA MAHASISWA</h3>
+  <p>Kelas: <b id="kelasLabel"></b></p>
+  <input id="nim" placeholder="Masukkan NIM">
+  <button class="btn" onclick="cariData()">CARI DATA</button>
+  <button class="btn btn-secondary" onclick="ganti('beranda')">KEMBALI</button>
+</div>
+
+<!-- HASIL -->
+<div id="hasil" class="container page">
+  <h3>HASIL</h3>
+  <div id="hasilData"></div>
+  <button class="btn btn-secondary" onclick="ganti('fitur')">KEMBALI</button>
+  <button class="btn btn-danger" onclick="logout()">LOGOUT</button>
+</div>
+
+<script>
+let kelasDipilih="";
+let aksiSetelahPopup=null;
+
+/* AKUN */
+const akun={username:"admin",password:"12345"};
+
+/* DATA */
+const dataMahasiswa=[
+ {nama:"Andi",nim:"12345",prodi:"Matematika",angkatan:"2023",kelas:"A11"},
+ {nama:"Siti",nim:"67890",prodi:"Fisika",angkatan:"2023",kelas:"A12"},
+ {nama:"Budi",nim:"11122",prodi:"Matematika",angkatan:"2022",kelas:"A13"},
+ {nama:"Rina",nim:"22233",prodi:"Informatika",angkatan:"2024",kelas:"ICP"}
+];
+
+/* NAVIGASI */
+function ganti(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+
+/* POPUP */
+function showPopup(judul,pesan,tipe,aksi=null){
+ popup.style.display="flex";
+ popupBox.className="popup-box popup-"+tipe;
+ popupTitle.innerText=judul;
+ popupMsg.innerText=pesan;
+ aksiSetelahPopup=aksi;
+}
+function tutupPopup(){
+ popup.style.display="none";
+ if(typeof aksiSetelahPopup==="function"){
+   aksiSetelahPopup();
+   aksiSetelahPopup=null;
+ }
+}
+
+/* LOGIN */
+function login(){
+ if(username.value===akun.username && password.value===akun.password){
+   showPopup("Login Berhasil","Selamat datang","success",()=>ganti("beranda"));
+   username.value=""; password.value="";
+ }else{
+   showPopup("Login Gagal","Username atau password salah","error");
+ }
+}
+
+/* LOGOUT */
+function logout(){
+ showPopup(
+   "Sesi Berakhir",
+   "Anda telah keluar dari sistem. Terima kasih.",
+   "success",
+   ()=>ganti("login")
+ );
+}
+
+/* FITUR */
+function pilihKelas(k){
+ kelasDipilih=k;
+ kelasLabel.innerText=k;
+ nim.value="";
+ ganti("fitur");
+}
+
+function cariData(){
+ let m=dataMahasiswa.find(d=>d.nim===nim.value && d.kelas===kelasDipilih);
+ if(m){
+   hasilData.innerHTML=`
+   <div class="data-row"><span class="label">Nama</span><span class="value">: ${m.nama}</span></div>
+   <div class="data-row"><span class="label">NIM</span><span class="value">: ${m.nim}</span></div>
+   <div class="data-row"><span class="label">Prodi</span><span class="value">: ${m.prodi}</span></div>
+   <div class="data-row"><span class="label">Tahun</span><span class="value">: ${m.angkatan}</span></div>
+   <div class="data-row"><span class="label">Kelas</span><span class="value">: ${m.kelas}</span></div>`;
+ }else{
+   hasilData.innerHTML="<p style='color:red'>Data tidak ditemukan</p>";
+ }
+ ganti("hasil");
+}
+</script>
+
+</body>
+</html>
